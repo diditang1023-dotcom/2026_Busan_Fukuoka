@@ -1,0 +1,883 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>釜山 + 福岡 6 天行程</title>
+
+  <!-- Leaflet CSS (OpenStreetMap，免 API Key) -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+
+  <style>
+    :root {
+      --bg: #ffeef4;
+      --bg-light: #fff7fb;
+      --primary: #ff9fb6;
+      --primary-soft: #ffd1dd;
+      --primary-strong: #ff6f9b;
+      --text-main: #333;
+      --text-muted: #777;
+      --card-bg: #ffffff;
+      --border-soft: #ffd6e3;
+      --tab-active: #ffffff;
+      --tab-inactive: #ffc7da;
+      --shadow-soft: 0 8px 20px rgba(255, 143, 177, 0.25);
+      --radius-lg: 18px;
+      --radius-md: 12px;
+      --radius-pill: 999px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI",
+        sans-serif;
+      background: radial-gradient(circle at top, #ffe0ec 0, #ffeef4 40%, #fff 100%);
+      color: var(--text-main);
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app-shell {
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background: linear-gradient(180deg, #ffeef4 0%, #fff7fb 40%, #ffffff 100%);
+      box-shadow: 0 0 40px rgba(0, 0, 0, 0.08);
+    }
+
+    .app-header {
+      padding: 14px 16px 10px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .app-title {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .app-title-main {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+      color: var(--primary-strong);
+    }
+
+    .app-title-sub {
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .pill-badge {
+      padding: 4px 10px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 255, 255, 0.9);
+      border: 1px solid var(--border-soft);
+      font-size: 11px;
+      color: var(--primary-strong);
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .tabs-wrapper {
+      padding: 0 12px 8px;
+    }
+
+    .tabs-scroll {
+      display: flex;
+      gap: 8px;
+      overflow-x: auto;
+      padding-bottom: 4px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .tabs-scroll::-webkit-scrollbar {
+      height: 0;
+    }
+
+    .day-tab {
+      flex: 0 0 auto;
+      padding: 8px 14px;
+      border-radius: var(--radius-pill);
+      border: 1px solid transparent;
+      background: var(--tab-inactive);
+      color: #7a3b4a;
+      font-size: 13px;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      box-shadow: 0 3px 8px rgba(255, 143, 177, 0.25);
+      cursor: pointer;
+      transition: all 0.18s ease-out;
+    }
+
+    .day-tab span.day-label {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      opacity: 0.8;
+    }
+
+    .day-tab span.day-title {
+      font-size: 13px;
+    }
+
+    .day-tab.active {
+      background: var(--tab-active);
+      border-color: var(--primary-soft);
+      transform: translateY(-1px);
+      box-shadow: 0 6px 14px rgba(255, 143, 177, 0.35);
+    }
+
+    .day-tab .dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--primary-strong);
+    }
+
+    .map-container {
+      padding: 0 12px;
+    }
+
+    #map {
+      width: 100%;
+      height: 40vh;
+      min-height: 260px;
+      border-radius: var(--radius-lg);
+      box-shadow: var(--shadow-soft);
+      border: 1px solid var(--border-soft);
+      overflow: hidden;
+    }
+
+    .content-panel {
+      flex: 1;
+      margin-top: 10px;
+      padding: 8px 12px 12px;
+      border-radius: 20px 20px 0 0;
+      background: rgba(255, 255, 255, 0.96);
+      box-shadow: 0 -6px 18px rgba(0, 0, 0, 0.06);
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+    }
+
+    .content-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 4px 4px 6px;
+    }
+
+    .content-title {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .content-title span.dot {
+      width: 6px;
+      height: 6px;
+      border-radius: 999px;
+      background: var(--primary-strong);
+    }
+
+    .content-meta {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .card-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 4px 0 4px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-list::-webkit-scrollbar {
+      width: 4px;
+    }
+
+    .card-list::-webkit-scrollbar-thumb {
+      background: #ffd0e0;
+      border-radius: 999px;
+    }
+
+    .trip-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-md);
+      padding: 10px 12px;
+      border: 1px solid var(--border-soft);
+      box-shadow: 0 4px 10px rgba(255, 143, 177, 0.18);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      position: relative;
+    }
+
+    .trip-card::before {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      background: linear-gradient(135deg, rgba(255, 159, 182, 0.18), transparent);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.18s ease-out;
+    }
+
+    .trip-card:hover::before {
+      opacity: 1;
+    }
+
+    .trip-main-row {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      align-items: flex-start;
+    }
+
+    .trip-left {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .trip-name {
+      font-size: 14px;
+      font-weight: 700;
+      color: #5b2b3a;
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-bottom: 2px;
+    }
+
+    .trip-name span.emoji {
+      font-size: 16px;
+    }
+
+    .trip-desc {
+      font-size: 12px;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    .trip-right {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-end;
+      gap: 4px;
+    }
+
+    .time-input-wrapper {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 6px;
+      border-radius: var(--radius-pill);
+      background: var(--bg-light);
+      border: 1px solid var(--border-soft);
+    }
+
+    .time-input-wrapper label {
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .time-input-wrapper input[type="time"] {
+      border: none;
+      background: transparent;
+      font-size: 12px;
+      color: var(--text-main);
+      padding: 0;
+      outline: none;
+    }
+
+    .time-input-wrapper input[type="time"]::-webkit-calendar-picker-indicator {
+      filter: hue-rotate(320deg) saturate(1.4);
+    }
+
+    .price-tag {
+      font-size: 11px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: rgba(255, 159, 182, 0.12);
+      color: var(--primary-strong);
+      border: 1px dashed var(--primary-soft);
+      white-space: nowrap;
+    }
+
+    .trip-footer {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-top: 4px;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .transport {
+      font-size: 11px;
+      color: var(--text-muted);
+      display: flex;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .transport span.icon {
+      font-size: 14px;
+    }
+
+    .sort-buttons {
+      display: inline-flex;
+      gap: 4px;
+    }
+
+    .sort-btn {
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 3px 7px;
+      font-size: 11px;
+      cursor: pointer;
+      background: #ffe4ef;
+      color: #7a3b4a;
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+      transition: background 0.15s ease-out, transform 0.1s ease-out;
+    }
+
+    .sort-btn:hover {
+      background: #ffd0e0;
+      transform: translateY(-1px);
+    }
+
+    .sort-btn:active {
+      transform: translateY(0);
+    }
+
+    .sort-btn span.arrow {
+      font-size: 12px;
+    }
+
+    .tap-hint {
+      font-size: 11px;
+      color: var(--text-muted);
+      text-align: right;
+      padding: 0 2px 4px;
+    }
+
+    @media (min-width: 768px) {
+      body {
+        background: radial-gradient(circle at top, #ffd6e6 0, #ffeef4 40%, #fff 100%);
+      }
+      .app-shell {
+        margin: 16px auto;
+        border-radius: 24px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="app-header">
+      <div class="app-title">
+        <div class="app-title-main">釜山 + 福岡 6 天行程</div>
+        <div class="app-title-sub">馬卡龍風手機版行程地圖 · Leaflet + OpenStreetMap</div>
+      </div>
+      <div class="pill-badge">
+        <span>📍</span>
+        <span>離線友善 · 免 API Key</span>
+      </div>
+    </header>
+
+    <section class="tabs-wrapper">
+      <div class="tabs-scroll" id="dayTabs"></div>
+    </section>
+
+    <section class="map-container">
+      <div id="map"></div>
+    </section>
+
+    <section class="content-panel">
+      <div class="content-header">
+        <div class="content-title">
+          <span class="dot"></span>
+          <span id="contentTitle">第 1 天行程</span>
+        </div>
+        <div class="content-meta" id="contentMeta">點擊卡片可飛行到地圖位置</div>
+      </div>
+      <div class="tap-hint">🫧 點擊卡片 → 地圖平滑飛行 · 可修改時間與排序</div>
+      <div class="card-list" id="cardList"></div>
+    </section>
+  </div>
+
+  <!-- Leaflet JS -->
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <script>
+    // 釜山 + 福岡 6 天行程資料（真實經緯度）
+    const itinerary = [
+      // Day 1 - 香港 → 釜山 + 釜山市區包車
+      {
+        id: 1,
+        day: 1,
+        time: "01:50",
+        name: "✈️ 香港 → 釜山（金海機場）",
+        description: "德威航空 TW640，從香港國際機場出發前往釜山，約 3 小時 30 分機程。",
+        lat: 22.3080, // 香港國際機場
+        lng: 113.9185,
+        transport: "飛機 · 德威航空 TW640",
+        cost: "約 HKD 1,166"
+      },
+      {
+        id: 2,
+        day: 1,
+        time: "09:30",
+        name: "🏙️ 釜山甘川文化村 🏘️",
+        description: "彩色山城小村，日系卡通感建築與壁畫，適合散步拍照。",
+        lat: 35.0975,
+        lng: 129.0103,
+        transport: "包車 SUV 來回 BNB / 景點",
+        cost: "包車約 HKD 1,750（全日）"
+      },
+      {
+        id: 3,
+        day: 1,
+        time: "13:30",
+        name: "🎬 BIFF 廣場 + 南浦洞街區 🏬",
+        description: "釜山電影節地標，周邊小吃、購物街林立，適合午餐與散步。",
+        lat: 35.0979,
+        lng: 129.0323,
+        transport: "包車接送，步行逛街",
+        cost: "視乎個人消費"
+      },
+      {
+        id: 4,
+        day: 1,
+        time: "16:00",
+        name: "🌊 五六島天空步道 🌉",
+        description: "透明玻璃步道伸出海面，可眺望釜山海岸線，日落景色優美。",
+        lat: 35.1019,
+        lng: 129.1187,
+        transport: "包車前往與返回 BNB",
+        cost: "門票免費 / 交通已含包車"
+      },
+
+      // Day 2 - 釜山熱門景點一日團
+      {
+        id: 5,
+        day: 2,
+        time: "08:30",
+        name: "⛩️ 海東龍宮寺 🏯",
+        description: "臨海寺廟，建築貼近海岸礁石，是釜山著名打卡景點。",
+        lat: 35.1884,
+        lng: 129.2234,
+        transport: "旅遊巴（本地一日團）",
+        cost: "一日團約 HKD 199"
+      },
+      {
+        id: 6,
+        day: 2,
+        time: "11:00",
+        name: "🌉 青沙浦展望台（達利多天空步道）",
+        description: "海上玻璃步道，可俯瞰青沙浦海岸與燈塔。",
+        lat: 35.1609,
+        lng: 129.2015,
+        transport: "旅遊巴接送",
+        cost: "已含於一日團費用"
+      },
+      {
+        id: 7,
+        day: 2,
+        time: "14:00",
+        name: "🏘️ 甘川文化村（再訪）",
+        description: "隨團再訪甘川文化村，可走不同路線與觀景台。",
+        lat: 35.0975,
+        lng: 129.0103,
+        transport: "旅遊巴接送",
+        cost: "已含於一日團費用"
+      },
+      {
+        id: 8,
+        day: 2,
+        time: "16:30",
+        name: "🛍️ 南浦洞購物街",
+        description: "百貨、藥妝、時裝集中地，可自由活動購物與晚餐。",
+        lat: 35.0979,
+        lng: 129.0323,
+        transport: "旅遊巴送回市區，步行活動",
+        cost: "視乎個人消費"
+      },
+
+      // Day 3 - 釜山市中心購物 + 夜船到福岡
+      {
+        id: 9,
+        day: 3,
+        time: "11:00",
+        name: "🛒 西面商圈 Shopping 🏙️",
+        description: "釜山市中心商業區，百貨、咖啡店與小店林立，預留 5–6 小時自由購物。",
+        lat: 35.1577,
+        lng: 129.0595,
+        transport: "地鐵 / 巴士往返 BNB",
+        cost: "視乎個人消費"
+      },
+      {
+        id: 10,
+        day: 3,
+        time: "19:00",
+        name: "🚢 釜山港國際客運碼頭 ⛴️",
+        description: "前往登船辦理手續，準備搭乘新山茶花號渡輪前往福岡。",
+        lat: 35.1121,
+        lng: 129.0403,
+        transport: "地鐵 / 的士前往碼頭",
+        cost: "交通視乎選擇"
+      },
+      {
+        id: 11,
+        day: 3,
+        time: "20:00",
+        name: "🌙 新山茶花號渡輪（釜山 → 福岡）",
+        description: "夜航郵輪，於船上住宿一晚（貴賓室包廂），翌日早上抵達博多港。",
+        lat: 35.1121,
+        lng: 129.0403,
+        transport: "郵輪 · 新山茶花號",
+        cost: "約 HKD 1,318"
+      },
+
+      // Day 4 - 抵達福岡 + BNB 附近
+      {
+        id: 12,
+        day: 4,
+        time: "07:30",
+        name: "⚓ 抵達福岡 · 博多港國際碼頭",
+        description: "清晨抵達福岡博多港，下船後前往市區。",
+        lat: 33.6064,
+        lng: 130.3958,
+        transport: "步行 / 接駁巴士至地鐵站",
+        cost: "已含於船票或少量交通費"
+      },
+      {
+        id: 13,
+        day: 4,
+        time: "09:00",
+        name: "🥐 BNB 附近 Brunch 🍞",
+        description: "於博多或天神一帶寄存行李後，前往 BNB 附近咖啡店享用早午餐。",
+        lat: 33.5902,
+        lng: 130.4017, // 天神附近
+        transport: "地鐵 / 巴士移動至 BNB 周邊",
+        cost: "視乎個人消費"
+      },
+
+      // Day 5 - 福岡市區觀光
+      {
+        id: 14,
+        day: 5,
+        time: "10:00",
+        name: "🏯 福岡城跡 & 舞鶴公園 🌸",
+        description: "城跡公園，春季櫻花著名景點，可俯瞰福岡市景。",
+        lat: 33.5833,
+        lng: 130.3850,
+        transport: "地鐵 / 巴士前往大濠公園站附近",
+        cost: "公園免費入場"
+      },
+      {
+        id: 15,
+        day: 5,
+        time: "13:00",
+        name: "🌳 大濠公園湖畔散步",
+        description: "環湖步道與咖啡店，適合慢走、拍照與休息。",
+        lat: 33.5869,
+        lng: 130.3764,
+        transport: "步行往返福岡城跡",
+        cost: "視乎飲食消費"
+      },
+      {
+        id: 16,
+        day: 5,
+        time: "17:30",
+        name: "🍜 中洲屋台晚餐",
+        description: "福岡著名屋台街，品嚐拉麵、串燒與在地小食，感受夜晚氛圍。",
+        lat: 33.5920,
+        lng: 130.4100,
+        transport: "地鐵 / 步行前往中洲川端一帶",
+        cost: "視乎個人消費"
+      },
+
+      // Day 6 - 福岡最後購物 & 準備返程（示意）
+      {
+        id: 17,
+        day: 6,
+        time: "10:30",
+        name: "🛍️ 天神地下街 & 百貨購物",
+        description: "最後採購藥妝、手信與服飾，天神地下街連接多間百貨公司。",
+        lat: 33.5902,
+        lng: 130.4017,
+        transport: "步行 / 地鐵往返 BNB",
+        cost: "視乎個人消費"
+      },
+      {
+        id: 18,
+        day: 6,
+        time: "14:30",
+        name: "☕ 咖啡店 Chilling",
+        description: "找一間喜歡的咖啡店，整理照片與行李，為返程作準備。",
+        lat: 33.5890,
+        lng: 130.4025,
+        transport: "步行於天神周邊",
+        cost: "視乎個人消費"
+      },
+      {
+        id: 19,
+        day: 6,
+        time: "18:00",
+        name: "✈️ 前往福岡機場（示意）",
+        description: "搭乘地鐵或巴士前往福岡機場，準備返港（航班時間視實際安排）。",
+        lat: 33.5859,
+        lng: 130.4500,
+        transport: "地鐵空港線 / 巴士",
+        cost: "交通費約 HKD 20–40"
+      }
+    ];
+
+    const maxDay = 6;
+    let currentDay = 1;
+    let map;
+    let markersLayer;
+    let markersById = {};
+
+    function initTabs() {
+      const tabsContainer = document.getElementById("dayTabs");
+      tabsContainer.innerHTML = "";
+      for (let d = 1; d <= maxDay; d++) {
+        const tab = document.createElement("button");
+        tab.className = "day-tab" + (d === currentDay ? " active" : "");
+        tab.dataset.day = d;
+        tab.innerHTML = `
+          <span class="dot"></span>
+          <span class="day-label">DAY ${d}</span>
+          <span class="day-title">第 ${d} 天</span>
+        `;
+        tab.addEventListener("click", () => {
+          currentDay = d;
+          updateActiveTab();
+          renderDay();
+        });
+        tabsContainer.appendChild(tab);
+      }
+    }
+
+    function updateActiveTab() {
+      document.querySelectorAll(".day-tab").forEach((tab) => {
+        tab.classList.toggle("active", Number(tab.dataset.day) === currentDay);
+      });
+    }
+
+    function initMap() {
+      map = L.map("map", {
+        zoomControl: false
+      }).setView([35.1577, 129.0595], 11); // 釜山大致位置
+
+      L.tileLayer("https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png", {
+        maxZoom: 19,
+        attribution: "&copy; OpenStreetMap contributors"
+      }).addTo(map);
+
+      L.control
+        .zoom({
+          position: "bottomright"
+        })
+        .addTo(map);
+
+      markersLayer = L.layerGroup().addTo(map);
+    }
+
+    function renderDay() {
+      const dayItems = itinerary.filter((item) => item.day === currentDay);
+      const cardList = document.getElementById("cardList");
+      const contentTitle = document.getElementById("contentTitle");
+      contentTitle.textContent = `第 ${currentDay} 天行程`;
+
+      cardList.innerHTML = "";
+      dayItems.forEach((item) => {
+        const card = document.createElement("div");
+        card.className = "trip-card";
+        card.dataset.id = item.id;
+
+        card.innerHTML = `
+          <div class="trip-main-row">
+            <div class="trip-left">
+              <div class="trip-name">
+                <span class="emoji">🏡</span>
+                <span>${item.name}</span>
+              </div>
+              <div class="trip-desc">${item.description}</div>
+            </div>
+            <div class="trip-right">
+              <div class="time-input-wrapper">
+                <label>時間</label>
+                <input type="time" value="${item.time}" data-id="${item.id}" />
+              </div>
+              <div class="price-tag">${item.cost || "費用待定"}</div>
+            </div>
+          </div>
+          <div class="trip-footer">
+            <div class="transport">
+              <span class="icon">🚉</span>
+              <span>${item.transport || "交通待定"}</span>
+            </div>
+            <div class="sort-buttons">
+              <button class="sort-btn" data-action="up" data-id="${item.id}">
+                <span class="arrow">⬆️</span><span>上移</span>
+              </button>
+              <button class="sort-btn" data-action="down" data-id="${item.id}">
+                <span class="arrow">⬇️</span><span>下移</span>
+              </button>
+            </div>
+          </div>
+        `;
+
+        card.addEventListener("click", (e) => {
+          // 避免點擊時間或排序按鈕時觸發飛行
+          const target = e.target;
+          if (
+            target.tagName.toLowerCase() === "input" ||
+            target.closest(".sort-btn")
+          ) {
+            return;
+          }
+          flyToItem(item.id);
+        });
+
+        cardList.appendChild(card);
+      });
+
+      attachTimeListeners();
+      renderMarkers(dayItems);
+    }
+
+    function attachTimeListeners() {
+      document
+        .querySelectorAll('.time-input-wrapper input[type="time"]')
+        .forEach((input) => {
+          input.addEventListener("change", (e) => {
+            const id = Number(e.target.dataset.id);
+            const newTime = e.target.value;
+            const item = itinerary.find((i) => i.id === id);
+            if (item) {
+              item.time = newTime;
+            }
+          });
+        });
+
+      const cardList = document.getElementById("cardList");
+      cardList.addEventListener("click", handleSortClick);
+    }
+
+    function handleSortClick(e) {
+      const btn = e.target.closest(".sort-btn");
+      if (!btn) return;
+      const action = btn.dataset.action;
+      const id = Number(btn.dataset.id);
+      const index = itinerary.findIndex((i) => i.id === id);
+      if (index === -1) return;
+
+      if (action === "up") {
+        // 找到同一天的上一個項目
+        for (let i = index - 1; i >= 0; i--) {
+          if (itinerary[i].day === itinerary[index].day) {
+            const temp = itinerary[i];
+            itinerary[i] = itinerary[index];
+            itinerary[index] = temp;
+            break;
+          }
+        }
+      } else if (action === "down") {
+        // 找到同一天的下一個項目
+        for (let i = index + 1; i < itinerary.length; i++) {
+          if (itinerary[i].day === itinerary[index].day) {
+            const temp = itinerary[i];
+            itinerary[i] = itinerary[index];
+            itinerary[index] = temp;
+            break;
+          }
+        }
+      }
+
+      // 重新渲染當天列表與地圖
+      // 先移除排序事件監聽，避免重複綁定
+      document
+        .getElementById("cardList")
+        .removeEventListener("click", handleSortClick);
+      renderDay();
+    }
+
+    function renderMarkers(dayItems) {
+      markersLayer.clearLayers();
+      markersById = {};
+
+      if (!dayItems.length) return;
+
+      const bounds = [];
+      dayItems.forEach((item) => {
+        const marker = L.marker([item.lat, item.lng]).addTo(markersLayer);
+        marker.bindPopup(
+          `<strong>${item.name}</strong><br/>時間：${item.time}<br/>${item.description}`
+        );
+        markersById[item.id] = marker;
+        bounds.push([item.lat, item.lng]);
+      });
+
+      if (bounds.length === 1) {
+        map.setView(bounds[0], 13);
+      } else {
+        map.fitBounds(bounds, { padding: [30, 30] });
+      }
+    }
+
+    function flyToItem(id) {
+      const item = itinerary.find((i) => i.id === id);
+      if (!item) return;
+      const marker = markersById[id];
+      if (!marker) return;
+
+      map.flyTo([item.lat, item.lng], 14, {
+        duration: 1.2
+      });
+
+      setTimeout(() => {
+        marker.openPopup();
+      }, 900);
+    }
+
+    document.addEventListener("DOMContentLoaded", () => {
+      initTabs();
+      initMap();
+      renderDay();
+    });
+  </script>
+</body>
+</html>
